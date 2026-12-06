@@ -74,8 +74,9 @@ export async function getWritten(evaluatorId, evaluateeId, term) {
   const id = evaluationId(evaluatorId, evaluateeId, term);
   const path = `evaluations/${id}`;
   try {
-    const snap = await getDoc(doc(db, 'evaluations', id));
-    return snap.exists() ? toEvaluation(snap.id, snap.data()) : null;
+    const snap = await getDocs(query(collection(db, 'evaluations'), where('evaluatorId', '==', evaluatorId)));
+    const match = snap.docs.find((d) => d.id === id);
+    return match ? toEvaluation(match.id, match.data()) : null;
   } catch (err) {
     handleFirestoreError(err, OperationType.GET, path);
   }
@@ -89,11 +90,15 @@ export async function saveEvaluation(input) {
   const strengths = input.strengths.trim().slice(0, MAX_COMMENT);
   const improvements = input.improvements.trim().slice(0, MAX_COMMENT);
   try {
-    const existing = await getDoc(ref);
+    let alreadyExists = typeof input.isEditing === 'boolean' ? input.isEditing : null;
+    if (alreadyExists === null) {
+      const snap = await getDocs(query(collection(db, 'evaluations'), where('evaluatorId', '==', input.evaluatorId)));
+      alreadyExists = snap.docs.some((d) => d.id === id);
+    }
     const evaluateeLabel = input.evaluateeName || 'Teammate';
     const actorName = input.actorName || auth.currentUser?.displayName || 'Student';
 
-    if (existing.exists()) {
+    if (alreadyExists) {
       await updateDoc(ref, {
         ratings: input.ratings,
         strengths,

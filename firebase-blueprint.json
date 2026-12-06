@@ -55,6 +55,10 @@
           "description": "Optional profile avatar HTTPS URL or compressed square image data URI.",
           "maxLength": 65000
         },
+        "deadlineRemindersEnabled": {
+          "type": "boolean",
+          "description": "Whether the student opts in to automated email reminders before evaluation deadlines close (defaults to true)."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -243,13 +247,14 @@
             "member_removed",
             "profile_updated",
             "adviser_invite_added",
-            "adviser_invite_removed"
+            "adviser_invite_removed",
+            "grade_config_saved"
           ]
         },
         "category": {
           "type": "string",
           "description": "High-level audit category.",
-          "enum": ["evaluation", "team", "member", "account"]
+          "enum": ["evaluation", "team", "member", "account", "grade"]
         },
         "actorId": {
           "type": "string",
@@ -326,6 +331,168 @@
         "details",
         "createdAt"
       ]
+    },
+    "GradeConfig": {
+      "title": "GradeConfig",
+      "description": "Adviser-only capstone grade integration configuration per team and evaluation period, keyed by {teamId}_{term}.",
+      "type": "object",
+      "properties": {
+        "teamId": {
+          "type": "string",
+          "description": "Capstone team code.",
+          "pattern": "^[A-Z0-9-]{4,20}$",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "term": {
+          "type": "string",
+          "description": "Evaluation period.",
+          "enum": ["Midterm", "Final"]
+        },
+        "adviserId": {
+          "type": "string",
+          "description": "UID of the owning capstone adviser.",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "teamGrade": {
+          "type": "number",
+          "description": "Team base project/defense grade from 0 to 100."
+        },
+        "peerWeight": {
+          "type": "integer",
+          "description": "Percentage weight (0 to 100) allocated to peer evaluation scores."
+        },
+        "passingGrade": {
+          "type": "number",
+          "description": "Minimum integrated percentage required to pass (0 to 100)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional adviser grading note, or null.",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the grade config was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the grade config was last updated."
+        }
+      },
+      "required": [
+        "teamId",
+        "term",
+        "adviserId",
+        "teamGrade",
+        "peerWeight",
+        "passingGrade",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SemesterGradeEntry": {
+      "title": "SemesterGradeEntry",
+      "description": "Previous semester academic or capstone course grade recorded under users/{uid}/gradeHistory/{entryId}.",
+      "type": "object",
+      "properties": {
+        "semester": {
+          "type": "string",
+          "description": "Semester or term label (e.g. 1st Sem 2024-2025).",
+          "minLength": 3,
+          "maxLength": 60
+        },
+        "courseCode": {
+          "type": "string",
+          "description": "Course or capstone subject label (e.g. IT 311, Capstone 1).",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "gradePercent": {
+          "type": "number",
+          "description": "Numeric percentage grade from 0 to 100."
+        },
+        "phGrade": {
+          "type": "string",
+          "description": "Philippine university 1.00-5.00 grade equivalent.",
+          "pattern": "^[1-5]\\.[0-9]{2}$",
+          "minLength": 4,
+          "maxLength": 4
+        },
+        "orderIndex": {
+          "type": "integer",
+          "description": "Chronological ordering index (1-100)."
+        },
+        "recordedBy": {
+          "type": "string",
+          "description": "UID of the user who recorded the grade entry.",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the entry was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the entry was last updated."
+        }
+      },
+      "required": [
+        "semester",
+        "courseCode",
+        "gradePercent",
+        "phGrade",
+        "orderIndex",
+        "recordedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DeadlineReminder": {
+      "title": "DeadlineReminder",
+      "description": "Server-only Cloud Functions record tracking sent closing-window email alerts per team and term.",
+      "type": "object",
+      "properties": {
+        "teamId": {
+          "type": "string",
+          "description": "Capstone team code.",
+          "pattern": "^[A-Z0-9-]{4,20}$",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "term": {
+          "type": "string",
+          "description": "Evaluation period.",
+          "enum": ["Midterm", "Final"]
+        },
+        "deadlineMs": {
+          "type": "integer",
+          "description": "Deadline epoch milliseconds covered by this reminder."
+        },
+        "deadlineAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Deadline timestamp."
+        },
+        "recipientCount": {
+          "type": "integer",
+          "description": "Number of students emailed."
+        },
+        "sentAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when emails were dispatched."
+        }
+      },
+      "required": ["teamId", "term", "deadlineMs", "deadlineAt", "recipientCount", "sentAt"]
     }
   },
   "firestore": {
@@ -348,6 +515,18 @@
     "/auditLogs/{logId}": {
       "schema": { "$ref": "#/entities/AuditLog" },
       "description": "Immutable chronological audit trail readable only by the owning capstone adviser."
+    },
+    "/users/{uid}/gradeHistory/{entryId}": {
+      "schema": { "$ref": "#/entities/SemesterGradeEntry" },
+      "description": "Student previous semester grade entries used for progress trend charts."
+    },
+    "/gradeConfigs/{configId}": {
+      "schema": { "$ref": "#/entities/GradeConfig" },
+      "description": "Adviser-only capstone grade integration weights and base grades per team and term."
+    },
+    "/deadlineReminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/DeadlineReminder" },
+      "description": "Server-only Cloud Functions log of sent closing deadline notifications."
     }
   }
 }

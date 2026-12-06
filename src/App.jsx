@@ -11,11 +11,13 @@ import AuditLogPage from './pages/AuditLogPage';
 import CompleteProfilePage from './pages/CompleteProfilePage';
 import DashboardPage from './pages/DashboardPage';
 import EvaluatePage from './pages/EvaluatePage';
+import GradeIntegrationPage from './pages/GradeIntegrationPage';
 import GuidePage from './pages/GuidePage';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import MyEvaluationsPage from './pages/MyEvaluationsPage';
 import NotFoundPage from './pages/NotFoundPage';
+import ProfilePage from './pages/ProfilePage';
 import RegisterPage from './pages/RegisterPage';
 import SetupPage from './pages/SetupPage';
 import TeamFormPage from './pages/TeamFormPage';
@@ -55,11 +57,13 @@ export default function App() {
             <Route path="/evaluate/:mateId" element={<EvaluatePage />} />
             <Route path="/my-evaluations" element={<MyEvaluationsPage />} />
             <Route path="/team" element={<TeamPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
           </Route>
 
           {/* Advisers: can read all results for teams they own */}
           <Route element={<ProtectedRoute role="adviser" />}>
             <Route path="/adviser" element={<AdviserResultsPage />} />
+            <Route path="/adviser/grades" element={<GradeIntegrationPage />} />
             <Route path="/adviser/teams" element={<AdviserTeamsPage />} />
             <Route path="/adviser/teams/new" element={<TeamFormPage />} />
             <Route path="/adviser/teams/:code/edit" element={<TeamFormPage />} />

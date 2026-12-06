@@ -4,8 +4,10 @@ import Avatar from '../components/Avatar';
 import Badge from '../components/Badge';
 import ErrorNotice from '../components/ErrorNotice';
 import FormField from '../components/FormField';
+import NotificationSettingsCard from '../components/NotificationSettingsCard';
 import ProfilePhotoPicker from '../components/ProfilePhotoPicker';
 import Spinner from '../components/Spinner';
+import StudentGradeHistorySection from '../components/StudentGradeHistorySection';
 import { useToast } from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
 import { useRealtime } from '../hooks/useRealtime';
@@ -241,6 +243,10 @@ export default function TeamPage() {
           </form>
         </section>
       </div>
+
+      <NotificationSettingsCard />
+
+      <StudentGradeHistorySection />
     </>
   );
 }

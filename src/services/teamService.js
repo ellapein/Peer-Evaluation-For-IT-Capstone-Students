@@ -251,12 +251,22 @@ export async function deleteTeamCascade(code, actor = {}) {
     const teamName = String(teamData?.name ?? actor.teamName ?? normalized);
     const adviserId = String(teamData?.adviserId ?? actor.uid ?? auth.currentUser?.uid ?? '');
 
-    const [evals, members] = await Promise.all([
+    const [evals, members, gradeCfgs] = await Promise.all([
       getDocs(query(collection(db, 'evaluations'), where('teamId', '==', normalized))),
       getDocs(query(collection(db, 'users'), where('teamId', '==', normalized))),
+      adviserId
+        ? getDocs(
+            query(
+              collection(db, 'gradeConfigs'),
+              where('adviserId', '==', adviserId),
+              where('teamId', '==', normalized),
+            ),
+          )
+        : Promise.resolve({ docs: [] }),
     ]);
     const batch = writeBatch(db);
     evals.docs.forEach((d) => batch.delete(d.ref));
+    gradeCfgs.docs.forEach((d) => batch.delete(d.ref));
     members.docs.forEach((d) => batch.update(d.ref, { teamId: null }));
     batch.delete(doc(db, 'teams', normalized));
     await batch.commit();

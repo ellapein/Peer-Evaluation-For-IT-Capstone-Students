@@ -10,11 +10,13 @@ export const AUDIT_ACTION_META = {
   profile_updated: { label: 'Profile updated', category: 'account', tone: 'info' },
   adviser_invite_added: { label: 'Adviser approved', category: 'account', tone: 'done' },
   adviser_invite_removed: { label: 'Invite revoked', category: 'account', tone: 'todo' },
+  grade_config_saved: { label: 'Grade settings saved', category: 'grade', tone: 'done' },
 };
 
 export const AUDIT_CATEGORIES = [
   { id: 'all', label: 'All events' },
   { id: 'evaluation', label: 'Evaluations' },
+  { id: 'grade', label: 'Grades' },
   { id: 'team', label: 'Teams' },
   { id: 'member', label: 'Members' },
   { id: 'account', label: 'Account & Access' },

@@ -128,6 +128,7 @@ export async function completeStudentProfile(user, v) {
     teamId,
     projectRole: 'Member',
     photoUrl: initialPhoto,
+    deadlineRemindersEnabled: true,
     createdAt: serverTimestamp(),
   });
   await recordAuditLogSafe({

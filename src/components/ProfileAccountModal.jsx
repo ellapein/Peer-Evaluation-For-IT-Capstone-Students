@@ -6,6 +6,7 @@ import { hasErrors, validateProfile } from '../lib/validation';
 import { friendlyError } from '../services/authService';
 import { updateAccountProfile } from '../services/userService';
 import FormField from './FormField';
+import NotificationSettingsCard from './NotificationSettingsCard';
 import ProfilePhotoPicker from './ProfilePhotoPicker';
 import { useToast } from './Toast';
 
@@ -128,6 +129,8 @@ export default function ProfileAccountModal({ open, onClose }) {
         <FormField label="Email">
           {(p) => <input {...p} type="email" value={profile.email} disabled />}
         </FormField>
+
+        {profile.role === 'student' && <NotificationSettingsCard compact />}
 
         <div className="dialog-actions">
           <button type="button" className="btn ghost" disabled={saving} onClick={onClose}>

@@ -301,11 +301,29 @@ main.app-main {
   margin-top: 1rem;
 }
 
+@keyframes searchFocusRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(29, 116, 224, 0.32), 0 1px 2px rgba(28, 18, 20, 0.05);
+  }
+  60% {
+    box-shadow: 0 0 0 5px rgba(29, 116, 224, 0.13), 0 4px 14px rgba(29, 116, 224, 0.12);
+  }
+  100% {
+    box-shadow: 0 0 0 3px rgba(29, 116, 224, 0.2), 0 4px 12px rgba(29, 116, 224, 0.08);
+  }
+}
+
 .search-box {
   position: relative;
   flex: 1 1 210px;
   min-width: 0;
   max-width: 280px;
+  transition: max-width 200ms var(--ease-out-expo), flex-basis 200ms var(--ease-out-expo);
+}
+
+.search-box:focus-within {
+  max-width: 360px;
+  flex-basis: 280px;
 }
 
 .search-box svg {
@@ -315,11 +333,29 @@ main.app-main {
   transform: translateY(-50%);
   color: var(--muted);
   pointer-events: none;
+  z-index: 1;
+  transition: color 180ms var(--ease-out-expo), transform 180ms var(--ease-out-expo);
+}
+
+.search-box:focus-within svg {
+  color: var(--action);
+  transform: translateY(calc(-50% - 1px)) scale(1.08);
 }
 
 .search-box input {
   padding-left: 2.15rem;
   min-height: 40px;
+  transition:
+    border-color 180ms var(--ease-out-expo),
+    box-shadow 180ms var(--ease-out-expo),
+    transform 180ms var(--ease-out-expo);
+}
+
+.search-box input:focus {
+  border-color: var(--action);
+  box-shadow: 0 0 0 3px rgba(29, 116, 224, 0.2), 0 4px 12px rgba(29, 116, 224, 0.08);
+  transform: translateY(-1px) scale(1.008);
+  animation: searchFocusRing 240ms var(--ease-out-expo);
 }
 
 .toolbar-actions {
@@ -410,9 +446,11 @@ main.app-main {
     flex: 1 1 calc(50% - 0.25rem);
   }
 
-  .search-box {
+  .search-box,
+  .search-box:focus-within {
     max-width: 100%;
     width: 100%;
+    flex-basis: 100%;
   }
 }
 
@@ -1088,6 +1126,7 @@ input[type="text"],
 input[type="email"],
 input[type="password"],
 input[type="search"],
+input[type="number"],
 select,
 textarea {
   width: 100%;
@@ -2002,6 +2041,175 @@ details[open] > *:not(summary) {
   }
 }
 
+/* ---------- Grade Integration Workspace ---------- */
+.grade-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+}
+
+@media (min-width: 540px) {
+  .grade-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.grade-weight-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.4rem;
+}
+
+.grade-weight-row input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.grade-weight-row input[type="number"] {
+  width: 84px;
+  flex-shrink: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.grade-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.65rem;
+}
+
+.grade-kpi {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.7rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.grade-kpi strong {
+  font-size: 1.15rem;
+  line-height: 1.2;
+}
+
+.grade-history-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .grade-history-form-grid {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.9fr) auto;
+    align-items: end;
+  }
+}
+
+/* ---------- Notification Toggle Switch ---------- */
+.notif-compact-wrap {
+  margin-bottom: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.notif-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.notif-row.compact {
+  padding: 0.75rem 0.85rem;
+}
+
+.notif-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.25rem 0.55rem 0.25rem 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.switch-btn:hover:not(:disabled) {
+  border-color: var(--action);
+}
+
+.switch-btn:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+.switch-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.switch-track {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  transition: background 180ms ease;
+}
+
+.switch-btn.on .switch-track {
+  background: var(--primary);
+}
+
+.switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.switch-btn.on .switch-thumb {
+  transform: translateX(18px);
+}
+
+.switch-state {
+  min-width: 24px;
+  text-align: left;
+}
+
+@media (max-width: 479px) {
+  .notif-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -2057,6 +2265,37 @@ details[open] > *:not(summary) {
     box-shadow: none !important;
     overflow: visible !important;
     break-inside: avoid;
+  }
+
+  .grade-kpi-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 0.5rem !important;
+  }
+
+  .grade-kpi {
+    background: #f8f7f7 !important;
+    border: 1px solid #d1d5db !important;
+    padding: 0.5rem 0.65rem !important;
+  }
+
+  .print-signature-row {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1.5rem;
+    margin-top: 1.75rem;
+    padding-top: 1rem;
+    border-top: 1px solid #d1d5db;
+    break-inside: avoid;
+  }
+
+  .print-signature-line {
+    margin-top: 1.75rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid #111827;
+    font-weight: 700;
+    min-width: 220px;
   }
 
   th,

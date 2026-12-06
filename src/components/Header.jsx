@@ -9,11 +9,13 @@ const STUDENT_LINKS = [
   { to: '/dashboard', label: 'Dashboard' },
   { to: '/my-evaluations', label: 'My Evaluations' },
   { to: '/team', label: 'My Team' },
+  { to: '/profile', label: 'Profile' },
   { to: '/guide', label: 'Guide' },
 ];
 
 const ADVISER_LINKS = [
   { to: '/adviser', label: 'Results', end: true },
+  { to: '/adviser/grades', label: 'Grades' },
   { to: '/adviser/teams', label: 'Manage Teams' },
   { to: '/adviser/audit-log', label: 'Audit Log' },
   { to: '/guide', label: 'Guide' },

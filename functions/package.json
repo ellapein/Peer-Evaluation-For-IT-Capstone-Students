@@ -1,0 +1,19 @@
+{
+  "name": "peercheck-functions",
+  "description": "Firebase Cloud Functions for PeerCheck automated evaluation closing email alerts",
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": "20"
+  },
+  "scripts": {
+    "serve": "firebase emulators:start --only functions",
+    "shell": "firebase functions:shell",
+    "logs": "firebase functions:log"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.2.0",
+    "firebase-functions": "^6.3.2",
+    "nodemailer": "^6.10.0"
+  }
+}

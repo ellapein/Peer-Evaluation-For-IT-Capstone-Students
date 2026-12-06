@@ -122,8 +122,9 @@ service cloud.firestore {
     // ---------- Validation Blueprints ----------
     function isValidUser(data) {
       return data.keys().hasAll(['name', 'email', 'role', 'studentId', 'teamId', 'projectRole', 'createdAt'])
-        && data.keys().hasOnly(['name', 'email', 'role', 'studentId', 'teamId', 'projectRole', 'createdAt', 'photoUrl'])
+        && data.keys().hasOnly(['name', 'email', 'role', 'studentId', 'teamId', 'projectRole', 'createdAt', 'photoUrl', 'deadlineRemindersEnabled'])
         && (!('photoUrl' in data) || validPhotoUrl(data.photoUrl))
+        && (!('deadlineRemindersEnabled' in data) || data.deadlineRemindersEnabled is bool)
         && validName(data.name)
         && validEmail(data.email)
         && (
@@ -135,7 +136,8 @@ service cloud.firestore {
           (data.role == 'adviser'
             && data.studentId == null
             && data.teamId == null
-            && data.projectRole == 'Capstone Adviser')
+            && data.projectRole == 'Capstone Adviser'
+            && !('deadlineRemindersEnabled' in data))
         );
     }
 
@@ -204,8 +206,49 @@ service cloud.firestore {
         'member_removed',
         'profile_updated',
         'adviser_invite_added',
-        'adviser_invite_removed'
+        'adviser_invite_removed',
+        'grade_config_saved'
       ];
+    }
+
+    function isValidNumber(n) {
+      return n is int || n is float;
+    }
+
+    function isValidGradeConfig(data, configId) {
+      return data.keys().hasAll([
+          'teamId', 'term', 'adviserId', 'teamGrade',
+          'peerWeight', 'passingGrade', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'teamId', 'term', 'adviserId', 'teamGrade',
+          'peerWeight', 'passingGrade', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidTeamCode(data.teamId)
+        && data.term in ['Midterm', 'Final']
+        && configId == data.teamId + '_' + data.term
+        && isValidId(data.adviserId)
+        && isValidNumber(data.teamGrade) && data.teamGrade >= 0 && data.teamGrade <= 100
+        && data.peerWeight is int && data.peerWeight >= 0 && data.peerWeight <= 100
+        && isValidNumber(data.passingGrade) && data.passingGrade >= 0 && data.passingGrade <= 100
+        && (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 300));
+    }
+
+    function isValidSemesterGrade(data) {
+      return data.keys().hasAll([
+          'semester', 'courseCode', 'gradePercent', 'phGrade',
+          'orderIndex', 'recordedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'semester', 'courseCode', 'gradePercent', 'phGrade',
+          'orderIndex', 'recordedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.semester is string && data.semester.size() >= 3 && data.semester.size() <= 60
+        && data.courseCode is string && data.courseCode.size() >= 2 && data.courseCode.size() <= 24
+        && isValidNumber(data.gradePercent) && data.gradePercent >= 0 && data.gradePercent <= 100
+        && data.phGrade is string && data.phGrade.size() == 4 && data.phGrade.matches('^[1-5]\\.[0-9]{2}$')
+        && data.orderIndex is int && data.orderIndex >= 1 && data.orderIndex <= 100
+        && isValidId(data.recordedBy);
     }
 
     function isValidAuditLog(data) {
@@ -220,7 +263,7 @@ service cloud.firestore {
           'details', 'createdAt'
         ])
         && data.action in validAuditActions()
-        && data.category in ['evaluation', 'team', 'member', 'account']
+        && data.category in ['evaluation', 'team', 'member', 'account', 'grade']
         && isValidId(data.actorId)
         && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100
         && data.actorRole in ['student', 'adviser']
@@ -236,9 +279,11 @@ service cloud.firestore {
     match /users/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && (
         request.auth.uid == uid
-        || (existing().teamId is string && hasProfile() && existing().teamId == myTeam())
-        || isAdviserOf(existing().teamId)
         || isVerifiedBootstrapAdmin()
+        || (resource != null && (
+          (existing().teamId is string && hasProfile() && existing().teamId == myTeam())
+          || isAdviserOf(existing().teamId)
+        ))
       );
 
       allow list: if isSignedIn() && (
@@ -276,10 +321,12 @@ service cloud.firestore {
         && incoming().studentId == existing().studentId
         && incoming().createdAt == existing().createdAt
         && (
-          // Action: student updates own name, projectRole, photoUrl, or joins a team when unassigned
+          // Action: student updates own name, projectRole, photoUrl, notification preference, or joins a team when unassigned
           (request.auth.uid == uid
             && existing().role == 'student'
-            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'projectRole', 'teamId', 'photoUrl'])
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'projectRole', 'teamId', 'photoUrl', 'deadlineRemindersEnabled'
+            ])
             && incoming().projectRole in studentProjectRoles()
             && (
               incoming().teamId == existing().teamId
@@ -299,6 +346,44 @@ service cloud.firestore {
         );
 
       allow delete: if false;
+
+      match /gradeHistory/{entryId} {
+        allow get: if isSignedIn() && isValidId(uid) && isValidId(entryId) && (
+          request.auth.uid == uid
+          || isAdviserOf(userDoc(uid).data.teamId)
+        );
+
+        allow list: if isSignedIn() && isValidId(uid) && (
+          request.auth.uid == uid
+          || isAdviserOf(userDoc(uid).data.teamId)
+        );
+
+        allow create: if isStudent()
+          && isValidId(uid)
+          && isValidId(entryId)
+          && request.auth.uid == uid
+          && isValidSemesterGrade(incoming())
+          && incoming().recordedBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isStudent()
+          && isValidId(uid)
+          && isValidId(entryId)
+          && request.auth.uid == uid
+          && isValidSemesterGrade(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'semester', 'courseCode', 'gradePercent', 'phGrade', 'orderIndex', 'updatedAt'
+          ])
+          && incoming().recordedBy == existing().recordedBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+
+        allow delete: if isStudent()
+          && isValidId(uid)
+          && isValidId(entryId)
+          && request.auth.uid == uid;
+      }
     }
 
     // ---------- teams ----------
@@ -331,8 +416,14 @@ service cloud.firestore {
     match /evaluations/{id} {
       // PRIVACY: only the author or the team's adviser; never the evaluatee or other teammates
       allow get: if isSignedIn() && isValidId(id) && (
-        existing().evaluatorId == request.auth.uid
-        || isAdviserOf(existing().teamId)
+        (resource == null && (
+          (id.split('_')[0] == request.auth.uid && id.matches('^.+_(Midterm|Final)$'))
+          || isAdviser()
+        ))
+        || (resource != null && (
+          existing().evaluatorId == request.auth.uid
+          || isAdviserOf(existing().teamId)
+        ))
       );
 
       allow list: if isSignedIn() && (
@@ -390,7 +481,7 @@ service cloud.firestore {
 
     // ---------- auditLogs (append-only accountability trail) ----------
     match /auditLogs/{logId} {
-      allow get: if isAdviser() && isValidId(logId) && existing().adviserId == request.auth.uid;
+      allow get: if isAdviser() && isValidId(logId) && (resource == null || existing().adviserId == request.auth.uid);
       allow list: if isSignedIn() && existing().adviserId == request.auth.uid;
 
       allow create: if isSignedIn()
@@ -422,6 +513,52 @@ service cloud.firestore {
         );
 
       allow update, delete: if false;
+    }
+
+    // ---------- gradeConfigs (adviser-only capstone grade integration) ----------
+    match /gradeConfigs/{configId} {
+      allow get: if isAdviser()
+        && isValidId(configId)
+        && (
+          (resource == null
+            && configId.matches('^[A-Z0-9-]+_(Midterm|Final)$')
+            && isAdviserOf(configId.split('_')[0]))
+          || (resource != null
+            && existing().adviserId == request.auth.uid
+            && isAdviserOf(existing().teamId))
+        );
+
+      allow list: if isAdviser() && existing().adviserId == request.auth.uid;
+
+      allow create: if isAdviser()
+        && isValidId(configId)
+        && isValidGradeConfig(incoming(), configId)
+        && incoming().adviserId == request.auth.uid
+        && isAdviserOf(incoming().teamId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdviser()
+        && isValidId(configId)
+        && existing().adviserId == request.auth.uid
+        && isAdviserOf(existing().teamId)
+        && isValidGradeConfig(incoming(), configId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['teamGrade', 'peerWeight', 'passingGrade', 'notes', 'updatedAt'])
+        && incoming().teamId == existing().teamId
+        && incoming().term == existing().term
+        && incoming().adviserId == existing().adviserId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isAdviser()
+        && isValidId(configId)
+        && existing().adviserId == request.auth.uid
+        && isAdviserOf(existing().teamId);
+    }
+
+    // ---------- deadlineReminders (Cloud Functions Admin SDK only) ----------
+    match /deadlineReminders/{reminderId} {
+      allow read, write: if false;
     }
   }
 }

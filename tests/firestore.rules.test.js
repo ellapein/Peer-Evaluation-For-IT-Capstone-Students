@@ -122,6 +122,13 @@ describe('privacy', () => {
     const db = env.authenticatedContext('ben').firestore();
     await assertSucceeds(getDocs(query(collection(db, 'evaluations'), where('evaluatorId', '==', 'ben'))));
   });
+
+  it('a student can check an uncreated evaluation they are authoring, while teammates cannot probe it', async () => {
+    const cyDb = env.authenticatedContext('cy').firestore();
+    const anaDb = env.authenticatedContext('ana').firestore();
+    await assertSucceeds(getDoc(doc(cyDb, 'evaluations/cy_ana_Midterm')));
+    await assertFails(getDoc(doc(anaDb, 'evaluations/cy_ana_Midterm')));
+  });
 });
 
 describe('writing evaluations & integrity', () => {
@@ -262,6 +269,61 @@ describe('team period deadlines', () => {
         midtermDeadline: serverTimestamp(),
       }),
     );
+  });
+});
+
+describe('gradeConfigs adviser isolation & validation', () => {
+  const validConfig = {
+    teamId: 'CAP-A',
+    term: 'Midterm',
+    adviserId: 'adv',
+    teamGrade: 88.5,
+    peerWeight: 20,
+    passingGrade: 75,
+    notes: 'Midterm defense base grade',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  it('allows the owning adviser to save and read team gradeConfigs and blocks students', async () => {
+    const advDb = env.authenticatedContext('adv').firestore();
+    const stuDb = env.authenticatedContext('ben').firestore();
+
+    await assertSucceeds(getDoc(doc(advDb, 'gradeConfigs/CAP-A_Midterm')));
+    await assertSucceeds(setDoc(doc(advDb, 'gradeConfigs/CAP-A_Midterm'), validConfig));
+    await assertSucceeds(getDocs(query(collection(advDb, 'gradeConfigs'), where('adviserId', '==', 'adv'))));
+
+    await assertFails(getDoc(doc(stuDb, 'gradeConfigs/CAP-A_Midterm')));
+    await assertFails(setDoc(doc(stuDb, 'gradeConfigs/CAP-A_Final'), { ...validConfig, term: 'Final' }));
+    await assertFails(setDoc(doc(advDb, 'gradeConfigs/CAP-A_Midterm'), { ...validConfig, peerWeight: 120 }));
+  });
+});
+
+describe('student gradeHistory & deadlineReminders isolation', () => {
+  const validSemester = {
+    semester: '1st Sem 2024-2025',
+    courseCode: 'IT 311',
+    gradePercent: 90.5,
+    phGrade: '1.50',
+    orderIndex: 1,
+    recordedBy: 'ben',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  it('allows students to manage own gradeHistory while blocking other teammates', async () => {
+    const benDb = env.authenticatedContext('ben').firestore();
+    const anaDb = env.authenticatedContext('ana').firestore();
+
+    await assertSucceeds(setDoc(doc(benDb, 'users/ben/gradeHistory/sem1'), validSemester));
+    await assertSucceeds(getDocs(collection(benDb, 'users/ben/gradeHistory')));
+    await assertFails(getDoc(doc(anaDb, 'users/ben/gradeHistory/sem1')));
+    await assertFails(setDoc(doc(anaDb, 'users/ben/gradeHistory/sem2'), { ...validSemester, recordedBy: 'ana' }));
+    await assertFails(getDoc(doc(benDb, 'deadlineReminders/CAP-A_Midterm')));
+
+    await assertSucceeds(updateDoc(doc(benDb, 'users/ben'), { deadlineRemindersEnabled: false }));
+    await assertFails(updateDoc(doc(benDb, 'users/ben'), { deadlineRemindersEnabled: 'yes' }));
+    await assertFails(updateDoc(doc(anaDb, 'users/ben'), { deadlineRemindersEnabled: true }));
   });
 });
 

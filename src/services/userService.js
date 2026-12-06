@@ -28,6 +28,7 @@ export const toProfile = (uid, data) => ({
   teamId: data.teamId ?? null,
   projectRole: String(data.projectRole ?? 'Member'),
   photoUrl: typeof data.photoUrl === 'string' && isValidAvatarUrl(data.photoUrl) ? data.photoUrl : null,
+  deadlineRemindersEnabled: data.deadlineRemindersEnabled !== false,
 });
 
 /** READ one user profile. */
@@ -248,6 +249,16 @@ export async function updateAccountProfile(uid, role, fields) {
     photoUrl: fields.photoUrl,
     teamId: fields.teamId,
   });
+}
+
+/** UPDATE student email deadline notification opt-in/out preference. */
+export async function updateNotificationPreference(uid, enabled) {
+  const path = `users/${uid}`;
+  try {
+    await updateDoc(doc(db, 'users', uid), { deadlineRemindersEnabled: Boolean(enabled) });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
 }
 
 /** UPDATE own team (only allowed while the student has no team). */

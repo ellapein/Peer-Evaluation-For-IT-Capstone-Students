@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
+  Award,
   CalendarClock,
   CheckCircle2,
   Clock,
@@ -465,6 +466,14 @@ export default function AdviserResultsPage() {
               </button>
             </>
           )}
+          <Link
+            className="btn secondary sm"
+            to="/adviser/grades"
+            title="Combine team base grades with peer evaluation weights"
+          >
+            <Award size={15} strokeWidth={1.75} aria-hidden="true" />
+            <span>Grade Integration</span>
+          </Link>
         </div>
       </div>
 

@@ -2,7 +2,7 @@ import firebaseRulesPlugin from '@firebase/eslint-plugin-security-rules';
 
 export default [
   {
-    ignores: ['dist/**/*', 'node_modules/**/*', 'tests/**/*', 'scripts/**/*'],
+    ignores: ['dist/**/*', 'node_modules/**/*', 'tests/**/*', 'scripts/**/*', 'functions/**/*'],
   },
   {
     files: ['src/**/*.{js,jsx}'],
